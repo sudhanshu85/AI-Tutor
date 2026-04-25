@@ -1,0 +1,444 @@
+{% extends "base.html" %}
+
+{% block title %}AI Tutor - Parental Controls{% endblock %}
+
+{% block extra_head %}
+<style>
+.parental-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+}
+
+.stat-card {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    text-align: center;
+}
+
+.stat-value {
+    font-size: 36px;
+    font-weight: bold;
+    color: #4A90D9;
+}
+
+.stat-label {
+    color: #666;
+    margin-top: 8px;
+}
+
+.section {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+    overflow: hidden;
+}
+
+.section-header {
+    background: #f8f9fa;
+    padding: 16px 20px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.section-header h2 {
+    margin: 0;
+    font-size: 18px;
+}
+
+.section-content {
+    padding: 20px;
+}
+
+.profiles-table, .logs-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.profiles-table th, .profiles-table td,
+.logs-table th, .logs-table td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+
+.profiles-table th, .logs-table th {
+    background: #f8f9fa;
+    font-weight: 600;
+}
+
+.category-badge {
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.category-medical { background: #ffe0e0; color: #c00; }
+.category-dangerous { background: #fff3cd; color: #856404; }
+.category-personal { background: #e0e7ff; color: #4361ee; }
+.category-inappropriate { background: #fce4ec; color: #c2185b; }
+.category-cheating { background: #fff8e1; color: #f57c00; }
+.category-bypass { background: #f3e5f5; color: #7b1fa2; }
+
+.action-btn {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 12px;
+    margin-right: 4px;
+}
+
+.action-btn.view { background: #4A90D9; color: white; }
+.action-btn.export { background: #28a745; color: white; }
+.action-btn.delete { background: #dc3545; color: white; }
+
+.action-btn:hover {
+    opacity: 0.8;
+}
+
+.no-data {
+    text-align: center;
+    padding: 40px;
+    color: #666;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal.active {
+    display: flex;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 12px;
+    max-width: 800px;
+    max-height: 80vh;
+    overflow: auto;
+    width: 90%;
+}
+
+.modal-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: #666;
+}
+
+.modal-body {
+    padding: 20px;
+}
+
+.conversation-messages {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.message-preview {
+    padding: 12px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    background: #f8f9fa;
+}
+
+.message-preview.user {
+    background: #e8f4fd;
+    margin-left: 20px;
+}
+
+.message-preview.assistant {
+    margin-right: 20px;
+}
+
+.message-role {
+    font-weight: 600;
+    font-size: 12px;
+    color: #666;
+    margin-bottom: 4px;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="parental-container">
+    <h1>🛡️ Parental Controls Dashboard</h1>
+    
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ stats.total_profiles }}</div>
+            <div class="stat-label">Profiles</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ stats.total_conversations }}</div>
+            <div class="stat-label">Conversations</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ stats.total_blocked }}</div>
+            <div class="stat-label">Blocked Attempts</div>
+        </div>
+    </div>
+    
+    <div class="section">
+        <div class="section-header">
+            <h2>👤 Profiles</h2>
+        </div>
+        <div class="section-content">
+            {% if profiles %}
+            <table class="profiles-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Grade</th>
+                        <th>Conversations</th>
+                        <th>Last Active</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for profile in profiles %}
+                    <tr>
+                        <td>{{ profile.name }}</td>
+                        <td>Grade {{ profile.grade_level }}</td>
+                        <td>{{ profile.conversations.count() }}</td>
+                        <td>{{ profile.last_active.strftime('%Y-%m-%d %H:%M') if profile.last_active else 'Never' }}</td>
+                        <td>
+                            <button class="action-btn view" onclick="viewProfile({{ profile.id }})">View</button>
+                            <button class="action-btn delete" onclick="deleteProfile({{ profile.id }})">Delete</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="no-data">No profiles created yet.</div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="section">
+        <div class="section-header">
+            <h2>🚫 Blocked Content Log</h2>
+            <span>Recent blocked attempts</span>
+        </div>
+        <div class="section-content">
+            {% if recent_blocked %}
+            <table class="logs-table">
+                <thead>
+                    <tr>
+                        <th>Profile</th>
+                        <th>Category</th>
+                        <th>Content</th>
+                        <th>Time</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in recent_blocked %}
+                    <tr>
+                        <td>{{ log.profile.name if log.profile else 'Unknown' }}</td>
+                        <td>
+                            <span class="category-badge category-{{ log.category }}">
+                                {{ categories.get(log.category, log.category) }}
+                            </span>
+                        </td>
+                        <td>{{ log.original_input[:50] }}{% if log.original_input|length > 50 %}...{% endif %}</td>
+                        <td>{{ log.blocked_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        <td>
+                            <button class="action-btn view" onclick="viewBlockedLog({{ log.id }})">View</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="no-data">No blocked content attempts recorded.</div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="section">
+        <div class="section-header">
+            <h2>📋 Blocked Categories</h2>
+        </div>
+        <div class="section-content">
+            <div class="categories-list">
+                {% for key, value in categories.items() %}
+                <span class="category-badge category-{{ key }}" style="margin: 4px; display: inline-block;">
+                    {{ value }}
+                </span>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for viewing details -->
+<div class="modal" id="viewModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3 id="modalTitle">Details</h3>
+            <button class="modal-close" onclick="closeModal()">&times;</button>
+        </div>
+        <div class="modal-body" id="modalBody">
+            <!-- Content loaded dynamically -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+async function viewProfile(profileId) {
+    try {
+        const response = await fetch(`/parental/profile/${profileId}`);
+        const data = await response.json();
+        
+        document.getElementById('modalTitle').textContent = `Profile: ${data.profile.name}`;
+        
+        let html = `
+            <p><strong>Grade Level:</strong> ${data.profile.grade_level}</p>
+            <p><strong>Created:</strong> ${new Date(data.profile.created_at).toLocaleString()}</p>
+            <h4>Conversations (${data.conversations.length})</h4>
+        `;
+        
+        if (data.conversations.length > 0) {
+            html += '<ul>';
+            data.conversations.forEach(conv => {
+                html += `
+                    <li>
+                        ${conv.title} 
+                        <button class="action-btn view" onclick="viewConversation(${conv.id})">View</button>
+                        <button class="action-btn export" onclick="exportConversation(${conv.id})">Export</button>
+                    </li>
+                `;
+            });
+            html += '</ul>';
+        } else {
+            html += '<p>No conversations yet.</p>';
+        }
+        
+        if (data.blocked_logs.length > 0) {
+            html += `<h4>Blocked Attempts (${data.blocked_logs.length})</h4><ul>`;
+            data.blocked_logs.forEach(log => {
+                html += `<li>${log.category}: ${log.original_input.substring(0, 50)}...</li>`;
+            });
+            html += '</ul>';
+        }
+        
+        document.getElementById('modalBody').innerHTML = html;
+        document.getElementById('viewModal').classList.add('active');
+        
+    } catch (error) {
+        console.error('Error loading profile:', error);
+    }
+}
+
+async function viewConversation(conversationId) {
+    try {
+        const response = await fetch(`/parental/conversation/${conversationId}`);
+        const data = await response.json();
+        
+        document.getElementById('modalTitle').textContent = data.conversation.title;
+        
+        let html = '<div class="conversation-messages">';
+        data.messages.forEach(msg => {
+            html += `
+                <div class="message-preview ${msg.role}">
+                    <div class="message-role">${msg.role === 'user' ? '👤 Child' : '🤖 AI Tutor'}</div>
+                    <div>${msg.content}</div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        
+        html += `
+            <div style="margin-top: 20px;">
+                <button class="action-btn export" onclick="exportConversation(${conversationId})">📥 Export as Text</button>
+            </div>
+        `;
+        
+        document.getElementById('modalBody').innerHTML = html;
+        document.getElementById('viewModal').classList.add('active');
+        
+    } catch (error) {
+        console.error('Error loading conversation:', error);
+    }
+}
+
+function exportConversation(conversationId) {
+    window.location.href = `/parental/conversation/${conversationId}/export`;
+}
+
+async function deleteProfile(profileId) {
+    if (!confirm('Are you sure you want to delete this profile and all its data?')) {
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/parental/profile/${profileId}/delete`, {
+            method: 'POST'
+        });
+        
+        if (response.ok) {
+            location.reload();
+        }
+    } catch (error) {
+        console.error('Error deleting profile:', error);
+    }
+}
+
+function viewBlockedLog(logId) {
+    // Simple view - could be expanded
+    alert('Log ID: ' + logId);
+}
+
+function closeModal() {
+    document.getElementById('viewModal').classList.remove('active');
+}
+
+// Close modal on outside click
+document.getElementById('viewModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeModal();
+    }
+});
+</script>
+{% endblock %}

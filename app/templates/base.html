@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}AI Tutor{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+<script>
+// Apply theme immediately to prevent flash of unstyled content
+(function() {
+const theme = localStorage.getItem('ai-tutor-theme') ||
+(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+document.documentElement.setAttribute('data-theme', theme);
+})();
+</script>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <a href="{{ url_for('main.index') }}" class="logo">
+                <span class="logo-icon">📚</span>
+                <span class="logo-text">AI Tutor</span>
+            </a>
+            
+            <nav class="nav">
+            {% if session.get('profile_id') %}
+            <span class="profile-badge">
+            👤 {{ session.get('profile_name') }} (Grade {{ session.get('grade_level') }})
+            </span>
+            <a href="{{ url_for('chat.chat') }}" class="nav-link">Chat</a>
+            <a href="{{ url_for('stats.dashboard') }}" class="nav-link">📊 Stats</a>
+            <a href="{{ url_for('main.clear_profile') }}" class="nav-link">Switch Profile</a>
+            {% endif %}
+            <button class="theme-toggle" id="theme-toggle" title="Toggle theme">
+            <span class="theme-icon" id="theme-icon">🌙</span>
+            </button>
+            </nav>
+        </div>
+    </header>
+    
+    <main class="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash-message flash-{{ category }}">
+                            {{ message }}
+                            <button class="flash-close" onclick="this.parentElement.remove()">×</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        
+        {% block content %}{% endblock %}
+    </main>
+    
+    <footer class="footer">
+        <div class="footer-content">
+            <p>AI Tutor - A safe learning companion for kids</p>
+            <a href="{{ url_for('parental.dashboard') }}" class="parental-link">Parental Controls</a>
+        </div>
+    </footer>
+    
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% if session.get('profile_id') %}
+    <script>
+    // Session Time Tracker
+    (function() {
+        let sessionStarted = false;
+        
+        async function startSession() {
+            if (sessionStarted) return;
+            sessionStarted = true;
+            
+            try {
+                await fetch('/stats/session/start', { method: 'POST' });
+            } catch (e) {
+                console.error('Error starting session:', e);
+            }
+        }
+        
+        async function endSession() {
+            try {
+                await fetch('/stats/session/end', { method: 'POST' });
+            } catch (e) {
+                console.error('Error ending session:', e);
+            }
+        }
+        
+        async function sendHeartbeat() {
+            try {
+                await fetch('/stats/session/heartbeat', { method: 'POST' });
+            } catch (e) {
+                console.error('Error sending heartbeat:', e);
+            }
+        }
+        
+        // Start session on page load
+        document.addEventListener('DOMContentLoaded', startSession);
+        
+        // Send heartbeat every 60 seconds
+        setInterval(sendHeartbeat, 60000);
+        
+        // End session when page is closed
+        window.addEventListener('beforeunload', endSession);
+    })();
+    </script>
+    {% endif %}
+    {% block extra_scripts %}{% endblock %}
+    </body>
+    </html>

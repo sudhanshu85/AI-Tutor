@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}AI Tutor - Profile{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <div class="profile-form-container">
+        <h1>{% if profile %}Edit Profile{% else %}Create Your Profile{% endif %}</h1>
+        
+        {% if error %}
+        <div class="error-message">{{ error }}</div>
+        {% endif %}
+        
+        <form action="{% if profile %}{{ url_for('profile.edit_profile', profile_id=profile.id) }}{% else %}{{ url_for('profile.new_profile') }}{% endif %}" 
+              method="POST" class="profile-form">
+            
+            <div class="form-group">
+                <label for="name">👤 Your Name</label>
+                <input type="text" 
+                       id="name" 
+                       name="name" 
+                       placeholder="Enter your name"
+                       value="{{ profile.name if profile else '' }}"
+                       required>
+            </div>
+            
+            <div class="form-group">
+                <label for="grade_level">📚 Your Grade Level</label>
+                <select id="grade_level" name="grade_level" required>
+                    {% for grade in grade_levels %}
+                    <option value="{{ grade }}" {% if (profile and profile.grade_level == grade) or (not profile and grade == 1) %}selected{% endif %}>
+                        Grade {{ grade }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">
+                    {% if profile %}Save Changes{% else %}Start Learning! 🚀{% endif %}
+                </button>
+                
+                {% if profile %}
+                <a href="{{ url_for('main.index') }}" class="btn btn-secondary">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+        
+        {% if profile %}
+        <div class="danger-zone">
+            <h3>Danger Zone</h3>
+            <p>Deleting your profile will remove all your conversations and data.</p>
+            <form action="{{ url_for('profile.delete_profile', profile_id=profile.id) }}" 
+                  method="POST"
+                  onsubmit="return confirm('Are you sure you want to delete your profile? This cannot be undone.');">
+                <button type="submit" class="btn btn-danger">Delete Profile</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
